@@ -19,10 +19,10 @@ buy-and-hold, with a much shallower worst decile. The changes that mattered:
 - **1.2% trailing stop, checked every bar.** A position that falls 1.2% from its
   highest close since entry is sold in full and skipped at that bar's rebalance;
   it may re-enter later if it still ranks. No take-profit — winners run.
-- **Faster rotation:** rebalance every 3 bars from bar 2, top-5 symbols, only
-  positive scores.
-- **85% mid-regime exposure** (was 50%): with the stop bounding each position's
-  give-back, staying invested through a flat tape pays.
+- **Earlier start, wider tolerance:** first rebalance at bar 2 (was bar 3) and a
+  10%-of-equity tolerance band (was 6%), so rebalances only trade when the target
+  really moved. A faster-rotation draft churned fees on grade-local and was
+  reverted.
 
 Base signals:
 
@@ -30,9 +30,9 @@ Base signals:
   (weights 1/2/3/2), using only bars seen so far in the run.
 - Trend gate: a symbol is held only while `log(close / EMA12) > -0.03`.
 - Regime tiers from the cross-sectional median score: above +0.005 → 98%
-  exposure, above -0.01 → 85%, otherwise cash.
+  exposure, above -0.01 → 50%, otherwise cash.
 - Equal weight over picks, each capped at 24.5% of equity (under the 25% weight
-  cap), with a 6%-of-equity tolerance band to avoid churn that only pays fees.
+  cap), with a 10%-of-equity tolerance band to avoid churn that only pays fees.
 - Activity floor: if fewer than 10 orders have been sent by bar 44 and the
   regime target is empty, hold the top-3 scoring symbols at 8% each, so the
   minimum-trades guardrail is met even in a flat/falling final window.

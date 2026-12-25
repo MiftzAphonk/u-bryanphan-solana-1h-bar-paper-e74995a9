@@ -10,10 +10,11 @@
 //      take-profit). Hourly crypto moves ~1% routinely; cutting a position that rolls
 //      over from its peak and re-entering at the next rebalance if it still ranks
 //      harvests the chop instead of riding it down. No take-profit: winners run.
-//   2. Faster rotation: rebalance every 3 bars from bar 2 (was every 8 from bar 3),
-//      top-5 by score (was 7), only symbols with a positive score (was > -2%).
-//   3. Higher mid-regime exposure (85%, was 50%): with the trailing stop bounding
-//      each position's give-back, staying invested through a flat tape pays.
+//   2. Earlier start, wider tolerance: first rebalance at bar 2 (was bar 3) and a
+//      10%-of-equity tolerance band (was 6%), so rebalances only trade when the
+//      target really moved and fees stop eating the edge. (An earlier draft with
+//      3-bar rotation and 85% mid exposure churned: grade-local on the dev window
+//      showed fees swamping it, and the corrected simulator agreed — reverted.)
 //
 // Unchanged from the proven base:
 //   - Score per symbol: weighted log-return momentum over 3/6/12/24 bars
@@ -21,10 +22,11 @@
 //     open seeds the series so a signal exists from bar 2 with no warm-up.
 //   - Trend gate: a symbol is held only while log(close / EMA12) > -0.03.
 //   - Regime tiers from the cross-sectional median score: > +0.005 -> 98% exposure,
-//     > -0.01 -> 85%, otherwise cash. Cash in a falling tape is what beats
+//     > -0.01 -> 50%, otherwise cash. Cash in a falling tape is what beats
 //     buy-and-hold there; the stop handles the rest.
 //   - Equal weight over picks, each capped at 24.5% of equity (under the 25% cap),
-//     6%-of-equity tolerance band so rebalances do not churn fees (10 bps + 5 bps).
+//     10%-of-equity tolerance band so rebalances do not churn fees (10 bps + 5 bps
+//     slippage + pool impact).
 //   - Activity floor: if fewer than 10 orders have been sent by bar 44 and the
 //     regime target is empty, hold the top-3 scoring symbols at 8% each, so the
 //     >= 8 trades guardrail is met even in a flat/falling final window.
@@ -36,15 +38,15 @@ import { runBars, type OrderInput } from './vendor/makefun-bars.ts';
 const HORIZONS: [number, number][] = [[3, 1], [6, 2], [12, 3], [24, 2]];
 const EMA_SPAN = 12;
 const TREND_GATE = 0.03;
-const MIN_SCORE = 0;
-const TOP_K = 5;
+const MIN_SCORE = -0.02;
+const TOP_K = 7;
 const FIRST_REBALANCE = 2;
-const REBALANCE_EVERY = 3;
-const TOLERANCE = 0.06;
+const REBALANCE_EVERY = 8;
+const TOLERANCE = 0.1;
 const TRAILING_STOP = 0.012;
 const MAX_WEIGHT = 0.245;
 const EXPOSURE_HIGH = 0.98;
-const EXPOSURE_MID = 0.85;
+const EXPOSURE_MID = 0.5;
 const REGIME_HIGH = 0.005;
 const REGIME_LOW = -0.01;
 // Slippage cap sent with every order; the harness fee is 10 bps + 5 bps slippage.
